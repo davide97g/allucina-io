@@ -68,7 +68,7 @@
       #mute { pointer-events: auto; font-size: 11px; padding: 5px 9px; min-height: 30px; letter-spacing: 0.06em; }
       #minimap { position: fixed; right: var(--pad); bottom: calc(var(--pad-h) + 12px); width: 128px; height: 128px; pointer-events: none; z-index: 3; }
       @media (max-width: 480px) { #minimap { width: 88px; height: 88px; } }
-      #toast { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: clamp(28px, 7vmin, 52px); pointer-events: none; opacity: 0; z-index: 6; white-space: nowrap; }
+      #toast { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: clamp(22px, min(7vmin, 8.5vw), 52px); width: max-content; max-width: 92vw; text-align: center; line-height: 1.05; pointer-events: none; opacity: 0; z-index: 6; }
       #toast.go { animation: toast 1.1s ease-out; }
       @keyframes toast { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
       #hypes { position: fixed; left: 0; right: 0; top: 24%; height: 0; display: grid; justify-items: center; pointer-events: none; z-index: 6; }
