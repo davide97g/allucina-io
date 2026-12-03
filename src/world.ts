@@ -386,7 +386,8 @@ export class World {
       const v = s.boosting ? BOOST : SPEED;
       this.advance(s, s.x + Math.cos(s.a) * v * dt, s.y + Math.sin(s.a) * v * dt);
       if (s.boosting) {
-        const cost = (1.6 + s.L * 0.006) * dt;
+        // consumo forte e visibile: ~5/s da piccoli, ~3%/s da grandi (era 1,6 + 0,6%)
+        const cost = (4 + s.L * 0.03) * dt;
         s.L -= cost;
         s.dropAcc += cost;
         if (s.dropAcc >= 1) {
