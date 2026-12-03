@@ -1,6 +1,6 @@
 # allucina.io
 
-Gioco della serie "Videogiochi della mia infanzia" (Giorno 29), genere Slither.io. Sei un modello linguistico: un
+Gioco della serie "Videogiochi della mia infanzia" (Giorno 15), genere Slither.io. Sei un modello linguistico: un
 serpente di token luminosi che scorre su un chip gigante (piste di rame, die, condensatori, led). Mangi i token sparsi
 e cresci; lo scatto ti fa correre ma consuma lunghezza e lascia token dietro la coda. Chi tocca col muso il corpo di un
 altro **allucina**: esplode in pixel glitch che diventano token grandi da mangiare. Il bordo dell'arena (anello rosso)
