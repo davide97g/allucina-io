@@ -1,6 +1,6 @@
 # allucina.io su itch.io
 
-Pagina: https://davide97g.itch.io/allucina-io · build con `../tools/itch-push.sh allucina-io` · copertina e screenshot con `bun test/cover.ts`.
+Pagina: https://davide97g.itch.io/allucina-io (edit id 5510284) · build con `../tools/itch-push.sh allucina-io` · copertina e screenshot con `bun test/cover.ts`.
 Ricetta: `../tools/itch-page-recipe.md` (Genre `Action`, embed 960x600, Mobile friendly, Fullscreen button).
 
 ## Tema
