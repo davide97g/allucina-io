@@ -135,6 +135,7 @@ function buildViews() {
 function newWorld(withPlayer: boolean) {
   const seed = Number(qs.get("seed")) || Math.floor(Math.random() * 1e9);
   world = new World(seed);
+  if (qs.has("overload")) world.ovNext = Number(qs.get("overload")) || 3; // test e video: sovraccarico dopo N secondi
   me = null;
   corpses.length = 0;
   ghosts.length = 0;
@@ -156,6 +157,27 @@ function newWorld(withPlayer: boolean) {
   follow = me ?? biggest();
   if (follow) camT.set(follow.x, 0, follow.y);
   placeCamera(100);
+}
+
+// sul titolo la camera segue un serpente "anteprima" vestito con la pelle scelta
+let preview: Snake | null = null;
+function setPreview() {
+  if (state !== "title") return;
+  if (!preview || !preview.alive || preview.human) preview = biggest();
+  if (!preview) return;
+  if (preview.skin !== skin) {
+    preview.skin = skin;
+    const i = world.snakes.indexOf(preview);
+    const v = views[i];
+    if (v) {
+      scene.remove(v.label);
+      v.label.material.map?.dispose();
+      v.label.material.dispose();
+      v.label = makeLabel(preview.name, SKINS[skin].c, false);
+      scene.add(v.label);
+    }
+  }
+  follow = preview;
 }
 
 function biggest(): Snake | null {
@@ -331,7 +353,9 @@ function toTitle() {
   $("stats").hidden = true;
   $("minimap").hidden = true;
   state = "title";
+  preview = null;
   newWorld(false);
+  setPreview();
   refreshSkin();
   loadBoard($("board-title-list"));
 }
@@ -350,7 +374,18 @@ function causeText(cause: Cause, by: Snake | null) {
   return by ? `ha allucinato contro <b>${esc(by.name)}</b>` : "ha allucinato";
 }
 
+let overT = 0; // 0..1, quanto è acceso il sovraccarico (la grafica lo segue piano)
 function handle(e: Ev) {
+  if (e.type === "overload") {
+    if (state === "title" || state === "lobby") return;
+    sfx.overload(!!e.on);
+    if (e.on) {
+      showToast("CHIP OVERLOAD");
+      glitchAmt = Math.max(glitchAmt, 0.7);
+      feed("<b>CHIP OVERLOAD</b>: la scheda scarica token grossi, mangia!");
+    } else feed("Sovraccarico finito");
+    return;
+  }
   if (e.type === "eat") {
     const s = world.snakes[e.id - 1];
     if (s && inView(e.x, e.y, 4)) ghosts.push({ x: e.x, y: e.y, c: e.c, big: e.big, size: foodSize(e.v, e.big), id: e.id, t: 0 });
@@ -944,6 +979,7 @@ function changeSkin(d: number) {
   initAudio();
   sfx.select();
   refreshSkin();
+  setPreview();
 }
 $("skin-prev").addEventListener("click", () => changeSkin(-1));
 $("skin-next").addEventListener("click", () => changeSkin(1));
@@ -1000,11 +1036,13 @@ function frame(now: number) {
   const boosting = !!me && me.alive && me.boosting && state === "play";
   if (boosting !== wasBoosting) boostSet(boosting);
   wasBoosting = boosting;
-  if (state === "title" && (!follow || !follow.alive)) follow = biggest();
+  if (state === "title" && (!follow || !follow.alive || follow !== preview)) setPreview();
   placeCamera(realDt);
   const b = beat();
   ground.uniforms.uTime.value = clock;
   ground.uniforms.uBeat.value = b;
+  overT += ((world.overloading ? 1 : 0) - overT) * (1 - Math.exp(-realDt * (world.overloading ? 3 : 1.2)));
+  ground.uniforms.uOver.value = overT;
   wall.uniforms.uTime.value = clock;
   snakeMesh.uniforms.uTime.value = clock;
   foodMesh.uniforms.uTime.value = clock;
@@ -1015,7 +1053,7 @@ function frame(now: number) {
   glitch.enabled = glitchAmt > 0.01;
   glitch.uniforms.uAmt.value = Math.min(1, glitchAmt);
   glitch.uniforms.uTime.value = clock;
-  bloom.strength = 0.7 + b * 0.1 + (boosting ? 0.12 : 0);
+  bloom.strength = 0.7 + b * 0.1 + (boosting ? 0.12 : 0) + overT * 0.2;
   updateHud(realDt);
   composer.render();
 }

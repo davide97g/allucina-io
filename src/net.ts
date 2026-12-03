@@ -27,6 +27,7 @@ export function unpack(a: unknown[]): Ev | null {
   if (k === "s") return { type: "spawn", id: n[1], x: n[2] / 100, y: n[3] / 100, a: n[4] / 1000, L: n[5] / 10, turn: n[6] / 1000 };
   if (k === "d") return { type: "death", id: n[1], by: n[2], cause: CAUSES[n[3]] ?? "body", x: 0, y: 0, L: 0 };
   if (k === "f") return { type: "food", f: n[1], x: n[2] / 10, y: n[3] / 10, v: n[4] / 10, c: n[5], big: n[6] };
+  if (k === "o") return { type: "overload", on: n[1], dur: n[2] };
   if (k === "e") return { type: "eat", f: n[1], id: n[2], x: 0, y: 0, v: 0, c: 0, big: 0 };
   return null;
 }

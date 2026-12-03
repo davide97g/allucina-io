@@ -142,6 +142,7 @@ function packEv(e: Ev): unknown[] {
   if (e.type === "spawn") return ["s", e.id, q(e.x * 100), q(e.y * 100), q(e.a * 1000), q(e.L * 10), q(e.turn * 1000)];
   if (e.type === "death") return ["d", e.id, e.by, CAUSE[e.cause]];
   if (e.type === "food") return ["f", e.f, q(e.x * 10), q(e.y * 10), q(e.v * 10), e.c, e.big];
+  if (e.type === "overload") return ["o", e.on, e.dur];
   return ["e", e.f, e.id];
 }
 

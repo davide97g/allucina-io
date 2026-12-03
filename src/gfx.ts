@@ -47,6 +47,7 @@ const groundFrag = /* glsl */ `
 uniform float uTime;
 uniform float uR;
 uniform float uBeat;
+uniform float uOver;
 varying vec2 vP;
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -76,8 +77,8 @@ void traces(vec2 p, float s, float w, float seed, float dens, inout float tr, in
     if (k <= 0.0) continue;
     tr = max(tr, k);
     float hh = fract(H[i] * 17.31);
-    if (hh < 0.07) {
-      float sp = 0.15 + hh * 4.0;
+    if (hh < mix(0.07, 0.3, uOver)) {
+      float sp = (0.15 + hh * 4.0) * (1.0 + uOver * 2.5);
       float ph = fract(uTime * sp + hh * 7.0);
       float dir = hh < 0.035 ? u : 1.0 - u;
       float q = exp(-pow((dir - ph) * 7.0, 2.0));
@@ -153,6 +154,22 @@ void main() {
   col += pcol2 * pulse2 * 1.1 * (1.0 - chip);
   col += vec3(0.1, 0.5, 1.0) * bigEdge * (0.7 + uBeat * 0.9);
 
+  // CHIP OVERLOAD: tutte le piste si accendono, onde di energia corrono verso il centro, i chip pulsano
+  if (uOver > 0.001) {
+    float wave = pow(0.5 + 0.5 * sin(r * 0.55 + uTime * 9.0), 5.0);
+    float flow = pow(0.5 + 0.5 * sin((p.x - p.y) * 0.9 - uTime * 13.0), 3.0);
+    vec3 eA = vec3(0.15, 0.95, 1.0);
+    vec3 eB = vec3(1.0, 0.25, 0.95);
+    vec3 ec = mix(eA, eB, 0.5 + 0.5 * sin(r * 0.08 - uTime * 1.7));
+    float lit = (tr + tr2 * 0.8) * (1.0 - chip);
+    col += ec * lit * uOver * (0.015 + 0.16 * wave + 0.12 * flow * wave);
+    col += ec * max(pad, pad2) * (1.0 - chip) * uOver * (0.05 + 0.3 * wave);
+    col += eB * pins * uOver * (0.1 + 0.3 * wave);
+    col += eA * die * chip * uOver * (0.05 + 0.25 * wave);
+    col += eA * grid * big * uOver * (0.1 + 0.4 * wave);
+    col += vec3(1.0, 0.95, 1.0) * bigEdge * uOver * 0.8;
+  }
+
   // led smd che lampeggiano
   vec2 lg = p / 9.0;
   vec2 lc = floor(lg);
@@ -181,7 +198,7 @@ void main() {
 }`;
 
 export function makeGround() {
-  const uniforms = { uTime: { value: 0 }, uR: { value: R }, uBeat: { value: 0 } };
+  const uniforms = { uTime: { value: 0 }, uR: { value: R }, uBeat: { value: 0 }, uOver: { value: 0 } };
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(2 * R + 160, 2 * R + 160),
     new THREE.ShaderMaterial({ uniforms, vertexShader: groundVert, fragmentShader: groundFrag }),

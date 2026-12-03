@@ -31,7 +31,13 @@ export type Ev =
   | { type: "spawn"; id: number; x: number; y: number; a: number; L: number; turn: number }
   | { type: "death"; id: number; by: number; cause: Cause; x: number; y: number; L: number }
   | { type: "food"; f: number; x: number; y: number; v: number; c: number; big: number }
-  | { type: "eat"; f: number; id: number; x: number; y: number; v: number; c: number; big: number };
+  | { type: "eat"; f: number; id: number; x: number; y: number; v: number; c: number; big: number }
+  | { type: "overload"; on: number; dur: number };
+
+// CHIP OVERLOAD: ogni tanto la scheda va in sovraccarico, le piste si riempiono di energia e piovono token grossi
+export const OVERLOAD_DUR = 12;
+export const OVERLOAD_GAP: [number, number] = [70, 120]; // s tra la fine di uno e l'inizio del prossimo
+export const OVERLOAD_FIRST: [number, number] = [45, 75];
 
 // nomi dei bot: modelli inventati (cucina veneta e italiana), mai modelli veri
 export const BOT_NAMES = [
@@ -116,6 +122,9 @@ export class World {
   mirror: boolean;
   respawnBots = true;
   foodTarget: number;
+  ovNext = 0; // quando parte il prossimo sovraccarico
+  ovUntil = -1; // fine di quello in corso
+  private ovAcc = 0;
   // cibo: slot con lista libera
   fx = new Float32Array(FOOD_CAP);
   fy = new Float32Array(FOOD_CAP);
@@ -149,6 +158,7 @@ export class World {
     for (let i = 0; i < GN * GN; i++) this.fcell.push([]);
     for (let i = FOOD_CAP - 1; i >= 0; i--) this.free.push(i);
     if (!this.mirror) for (let i = 0; i < this.foodTarget; i++) this.spawnNatural();
+    this.ovNext = OVERLOAD_FIRST[0] + this.rng() * (OVERLOAD_FIRST[1] - OVERLOAD_FIRST[0]);
     this.bHead.fill(-1);
   }
 
@@ -376,6 +386,7 @@ export class World {
     this.t += dt;
     if (this.mirror) return;
     const ss = this.snakes;
+    this.overload(dt);
     for (const s of ss) if (s.alive && s.bot) this.think(s);
     for (const s of ss) {
       if (!s.alive) continue;
@@ -607,11 +618,51 @@ export class World {
       this.events.push({ ...e, x: s.x, y: s.y, L: s.L });
     } else if (e.type === "food") {
       this.setFood(e.f, e.x, e.y, e.v, e.c, e.big);
+    } else if (e.type === "overload") {
+      this.ovUntil = e.on ? this.t + e.dur : this.t;
+      this.events.push(e);
     } else if (e.type === "eat") {
       const f = e.f;
       if (!this.fon[f]) return;
       this.events.push({ type: "eat", f, id: e.id, x: this.fx[f], y: this.fy[f], v: this.fv[f], c: this.fc[f], big: this.fbig[f] });
       this.removeFood(f);
+    }
+  }
+
+  get overloading() {
+    return this.t < this.ovUntil;
+  }
+
+  // sovraccarico: scariche di token grossi lungo piste dritte (orizzontali, verticali, a 45°) su tutta l'arena
+  private overload(dt: number) {
+    if (this.t >= this.ovNext && !this.overloading) {
+      this.ovUntil = this.t + OVERLOAD_DUR;
+      this.ovNext = this.ovUntil + OVERLOAD_GAP[0] + this.rng() * (OVERLOAD_GAP[1] - OVERLOAD_GAP[0]);
+      this.ovAcc = 0;
+      this.events.push({ type: "overload", on: 1, dur: OVERLOAD_DUR });
+    }
+    if (this.ovUntil > 0 && this.t >= this.ovUntil && this.t - dt < this.ovUntil) this.events.push({ type: "overload", on: 0, dur: 0 });
+    if (!this.overloading) return;
+    // ~9 scariche al secondo, ognuna una fila di 7-14 token
+    this.ovAcc += dt * 9;
+    while (this.ovAcc >= 1) {
+      this.ovAcc -= 1;
+      const rng = this.rng;
+      const a = rng() * Math.PI * 2;
+      const r = Math.sqrt(rng()) * (R - 14);
+      let x = Math.cos(a) * r;
+      let y = Math.sin(a) * r;
+      const dir = Math.floor(rng() * 8) * (Math.PI / 4);
+      const dx = Math.cos(dir) * 1.3;
+      const dy = Math.sin(dir) * 1.3;
+      const n = 7 + Math.floor(rng() * 8);
+      const c = rng() < 0.5 ? 0 : 1;
+      for (let k = 0; k < n; k++) {
+        if (Math.hypot(x, y) > R - 6) break;
+        if (this.addFood(x, y, 2 + rng() * 2, c, 1) < 0) return;
+        x += dx;
+        y += dy;
+      }
     }
   }
 

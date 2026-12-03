@@ -276,6 +276,22 @@ export const sfx = {
     for (let i = 0; i < 4; i++) tone(sfxBus, "sawtooth", hz(57 + i * 7), hz(57 + i * 7), t + i * 0.06, 0.2, 0.07);
     noise(sfxBus, t, 0.6, 0.2, "bandpass", 400, 1, 6000);
   },
+  overload(on: boolean) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (on) {
+      // sovraccarico: sirena che sale, scarica elettrica, accordo pieno sul colpo
+      tone(sfxBus, "sawtooth", 60, 900, t, 1.1, 0.08, 0.4);
+      tone(sfxBus, "square", 90, 1400, t + 0.1, 1.0, 0.04, 0.4);
+      noise(sfxBus, t, 1.2, 0.18, "bandpass", 300, 1.5, 9000);
+      tone(sfxBus, "sine", 140, 35, t + 1.1, 0.7, 0.6);
+      for (const n of [45, 52, 57, 64, 69]) tone(sfxBus, "sawtooth", hz(n), hz(n), t + 1.1, 0.9, 0.05, 0.01);
+      noise(sfxBus, t + 1.1, 0.5, 0.3, "highpass", 4000, 0.7, 12000);
+    } else {
+      tone(sfxBus, "sawtooth", 700, 50, t, 0.9, 0.07, 0.01);
+      noise(sfxBus, t, 0.6, 0.12, "lowpass", 6000, 0.7, 200);
+    }
+  },
   record() {
     if (!ctx) return;
     const t = ctx.currentTime;
